@@ -1,11 +1,12 @@
 // All habits (#657): active habits by part of the day or by sphere, then the archive. In "Part of
 // day" a held row moves (use-habit-drag). HabitRow is also a row of the habits of a sphere.
 // Target: docs/design-reference.md, "All habits". Look: styles/habits.css.
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { HabitMenu } from "~/components/habits/habit-menu";
 import { HabitTile, habitTint } from "~/components/habits/habit-tile";
 import { useHabitDrag } from "~/components/habits/use-habit-drag";
 import { Icon } from "~/components/icons/icon";
+import { useKeptScroll, useKeptState } from "~/components/shell/use-kept";
 import { WeekDots } from "~/components/today/week-dots";
 import { Button } from "~/components/ui/button";
 import { Chip } from "~/components/ui/chip";
@@ -60,8 +61,9 @@ export function HabitList({
   onMove: (moves: HabitMove[]) => void;
   onRestore: (habit: HabitRecord) => void;
 }) {
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useKeptState("archive", false);
   const boxRef = useRef<HTMLDivElement>(null);
+  const place = useKeptScroll();
   const { active, archived } = habitListGroups(habits);
   const byPart = mode === "part";
   useHabitDrag({
@@ -76,7 +78,7 @@ export function HabitList({
     <>
       {active.length ? (
         <div ref={boxRef} data-slot="habit-list">
-          <i data-slot="habit-gap" aria-hidden="true" />
+          <i ref={place} data-slot="habit-gap" aria-hidden="true" />
           {sections.map((sec) => (
             <section
               key={sec.key}
@@ -120,7 +122,7 @@ export function HabitList({
           <button
             type="button"
             aria-expanded={archiveOpen}
-            onClick={() => setArchiveOpen((o) => !o)}
+            onClick={() => setArchiveOpen(!archiveOpen)}
           >
             Archive · {archived.length}
             <Icon name={archiveOpen ? "chevronUp" : "chevronDown"} size={16} stroke={1.55} />

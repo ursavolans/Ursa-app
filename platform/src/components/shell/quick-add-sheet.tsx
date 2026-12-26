@@ -3,8 +3,8 @@
 // notes of today; idea → the Idea catcher (#625). Closing keeps the text until the next opening. Look: styles/sheets.css.
 import { SaveErrorStrip } from "~/components/ui/state";
 import { useSheetSave } from "~/components/ui/use-sheet-save";
-import { useLocation } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useBlocker, useLocation } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { GrowText } from "~/components/ui/field";
 import { Sheet } from "~/components/ui/sheet";
@@ -24,6 +24,16 @@ export function QuickAddSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const [text, setText] = useState("");
+  // "Back" of the system closes the sheet first; the screen behind it stays
+  const closeOnBack = useCallback(
+    ({ action }: { action: string }) => {
+      if (action !== "BACK") return false;
+      onOpenChange(false);
+      return true;
+    },
+    [onOpenChange],
+  );
+  useBlocker({ shouldBlockFn: closeOnBack, enableBeforeUnload: false, disabled: !open });
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Quick add" bodyClassName="pt-0">
       <QuickAddForm text={text} onText={setText} onClose={() => onOpenChange(false)} />

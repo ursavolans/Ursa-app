@@ -1,8 +1,8 @@
 // List of spheres: icon, name, the words of the owner about it (or up to two active projects) and
 // "···" with the menu of the sphere. Look: styles/spheres-skin.css.
-import { useRouterState } from "@tanstack/react-router";
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Icon } from "~/components/icons/icon";
+import { useKeptScroll } from "~/components/shell/use-kept";
 import { SphereMark } from "~/components/spheres/sphere-mark";
 import { SphereMenu } from "~/components/spheres/sphere-menu";
 import { useSphereRemoval } from "~/components/spheres/use-sphere-removal";
@@ -10,9 +10,6 @@ import { toast } from "~/components/ui/toast";
 import type { ProjectRow, Row } from "~/data/collections";
 import { OFFLINE_TEXT, useCloud, useRecords } from "~/data/use-data";
 import { liveSpheres, movedOrder, sphereContextLine } from "~/lib/spheres";
-
-/** Scroll place of the list by history entry: "Back" from a sphere returns to it */
-const places = new Map<string, number>();
 
 export function SphereList({
   spheres,
@@ -32,20 +29,7 @@ export function SphereList({
   const cloud = useCloud(["spheres"]);
   const removeSphere = useSphereRemoval();
   const [menuId, setMenuId] = useState<string | null>(null);
-  const entry = useRouterState({
-    select: (s) => s.location.state.__TSR_key ?? s.location.pathname,
-  });
-  // The entry the list was opened on: the router moves on before the screen leaves
-  const [key] = useState(entry);
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const scroll = box.current?.closest<HTMLElement>('[data-slot="panel-scroll"]');
-    if (!scroll) return;
-    scroll.scrollTop = places.get(key) ?? 0;
-    const keep = () => void places.set(key, scroll.scrollTop);
-    scroll.addEventListener("scroll", keep, { passive: true });
-    return () => scroll.removeEventListener("scroll", keep);
-  }, [key]);
+  const place = useKeptScroll();
   const at = list.findIndex((s) => s.id === menuId);
   const menu = list[at] ?? null;
 
@@ -55,7 +39,7 @@ export function SphereList({
   };
 
   return (
-    <div ref={box} data-slot="slist">
+    <div ref={place} data-slot="slist">
       <div data-slot="slist-meta">
         <span>
           {list.length} active {list.length === 1 ? "sphere" : "spheres"}

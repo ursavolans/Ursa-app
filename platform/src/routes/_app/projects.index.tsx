@@ -9,6 +9,7 @@ import { ProjectsDash } from "~/components/projects/projects-dash";
 import { GlassEdge } from "~/components/shell/glass-edge";
 import { Pulldown } from "~/components/shell/pulldown";
 import { SkyArt } from "~/components/shell/sky-art";
+import { useKeptState } from "~/components/shell/use-kept";
 import { collectionQuery, useCollection, waitOnServer } from "~/data/use-data";
 import {
   canContinue,
@@ -42,10 +43,10 @@ function Projects() {
   const spheres = spheresData ?? [];
   const cy = currentYear();
 
-  const [year, setYear] = useState(cy);
+  const [year, setYear] = useKeptState("year", cy);
   const [edit, setEdit] = useState<ProjectEditTarget>(null);
   const [rolloverOpen, setRolloverOpen] = useState(false);
-  const [focusIds, setFocusIds] = useState<readonly string[] | null>(null);
+  const [focusIds, setFocusIds] = useKeptState<readonly string[] | null>("waiting", null);
 
   const years = projectYears(
     liveProjects(projects).flatMap((p) => projectAssignedYears(p, cy)),

@@ -16,6 +16,7 @@ import { HabitDaySheet, type HabitDayTarget } from "~/components/habits/habit-da
 import { ListGate } from "~/components/cloud-notice";
 import { SkyArt } from "~/components/shell/sky-art";
 import { GlassPlants } from "~/components/shell/sky-life";
+import { useKeptEntry } from "~/components/shell/use-kept";
 import { TodayHeader } from "~/components/today/today-header";
 import { useGroupMode } from "~/components/today/use-group-mode";
 import { showRow, useListPlace } from "~/components/today/use-list-place";
@@ -38,7 +39,12 @@ export const Route = createFileRoute("/_app/")({
 });
 
 function Today() {
-  const [selected, setSelected] = useState<Day>(() => peekWantedDay() ?? today());
+  // "Back" returns to the day that was open; today itself is not kept, it may be over by then
+  const kept = useKeptEntry();
+  const [selected, setSelected] = useState<Day>(
+    () => peekWantedDay() ?? kept.get<Day>("day") ?? today(),
+  );
+  useEffect(() => kept.set("day", selected === today() ? undefined : selected), [kept, selected]);
   useEffect(forgetWantedDay, []);
   const [motionNonce, setMotionNonce] = useState(0);
   const [sheet, setSheet] = useState<TaskSheetTarget>(null);

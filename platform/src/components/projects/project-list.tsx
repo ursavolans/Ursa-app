@@ -1,10 +1,11 @@
 // Projects of a year: focus gallery, active cards, one line of actions and the shelves. A year ahead lists
 // rows instead of cards, the filter of the summary shows only the projects that wait.
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
 import { useProjectActions } from "~/components/projects/project-actions";
 import { ProjectCard, ProjectListRow, ProjectShelfRow } from "~/components/projects/project-card";
 import { useProjectStatus } from "~/components/projects/project-status-sheet";
+import { useKeptScroll, useKeptState } from "~/components/shell/use-kept";
 import { useLongPressReorder } from "~/components/spheres/use-long-press-reorder";
 import { Button } from "~/components/ui/button";
 import type { ProjectRow, Row } from "~/data/collections";
@@ -31,6 +32,8 @@ import {
   statusOf,
 } from "~/lib/projects";
 import { FALLBACK_COLOR } from "~/lib/spheres";
+
+const NOTHING_TURNED: ReadonlyMap<string, boolean> = new Map();
 
 export function ProjectList({
   projects,
@@ -75,7 +78,9 @@ export function ProjectList({
 
   const listRef = useRef<HTMLDivElement>(null);
   // What the user turned by hand; without that only the Completed shelf of a past year is open
-  const [turned, setTurned] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const [turned, setTurned] = useKeptState<ReadonlyMap<string, boolean>>("shelves", NOTHING_TURNED);
+  const place = useKeptScroll();
+  const galleryPlace = useKeptScroll("gallery");
 
   const onReorder = useCallback(
     (ids: string[]) => {
@@ -119,7 +124,7 @@ export function ProjectList({
   if (waiting) {
     const rows = live.filter((p) => waiting.has(p.id));
     return (
-      <div data-slot="projects-list">
+      <div ref={place} data-slot="projects-list">
         <div data-slot="pnotice" role="status">
           <span>Showing {rows.length} awaiting attention</span>
           <button type="button" onClick={onShowAll}>
@@ -143,7 +148,7 @@ export function ProjectList({
 
   if (ahead && !inYear.length)
     return (
-      <div data-slot="projects-list">
+      <div ref={place} data-slot="projects-list">
         <div data-slot="pempty-year">
           <h2>{year} is open</h2>
           <p>
@@ -159,10 +164,10 @@ export function ProjectList({
     );
 
   return (
-    <div data-slot="projects-list">
+    <div ref={place} data-slot="projects-list">
       {inFocus.length ? (
         <Section title="In focus" count={inFocus.length} slot="pfocus-sec">
-          <div data-slot="pfocus" data-strip="">
+          <div ref={galleryPlace} data-slot="pfocus" data-strip="">
             {inFocus.map((p) => card(p, true))}
           </div>
         </Section>
@@ -236,7 +241,7 @@ export function ProjectList({
               name={name}
               count={items.length}
               open={open}
-              onTurn={() => setTurned((prev) => new Map(prev).set(id, !open))}
+              onTurn={() => setTurned(new Map(turned).set(id, !open))}
             >
               {items.map((p) => (
                 <ProjectShelfRow
