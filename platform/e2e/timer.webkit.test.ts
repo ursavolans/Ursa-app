@@ -41,6 +41,19 @@ async function reload() {
   await page.reload();
 }
 
+/** The running timer as if it had counted `ms` and been paused. */
+async function setTime(ms: number) {
+  await page.evaluate(
+    ([k, accMs]) => {
+      const s = JSON.parse(localStorage.getItem(k)!);
+      localStorage.setItem(k, JSON.stringify({ ...s, accMs, runningSince: null }));
+    },
+    [KEY, ms] as const,
+  );
+  await reload();
+  await pill().waitFor();
+}
+
 const pill = () => page.locator('[data-slot="timer-pill"]');
 const callRow = () =>
   page.locator('[data-slot="twrap"]').filter({ hasText: copy.seed.tasks.callFriend });
@@ -103,6 +116,10 @@ test("a tap on the name shows the task on Today from another screen", async () =
 }, 30_000);
 
 test("pause and stop; under 5 seconds is not recorded", async () => {
+  // The timer has been running since the first test: start its time from zero (#717)
+  await setTime(0);
+  await pill().getByRole("button", { name: copy.timer.resume }).click();
+  expect(await pill().getAttribute("data-state")).toBe("running");
   await pill().getByRole("button", { name: copy.timer.pause }).click();
   expect(await pill().getAttribute("data-state")).toBe("paused");
   await pill().getByRole("button", { name: copy.timer.resume }).click();
@@ -120,14 +137,7 @@ test("stop records minutes to task (time for the day)", async () => {
     .click();
   await pill().waitFor();
   // As if the timer has been running for 2 minutes
-  await page.evaluate((k) => {
-    const s = JSON.parse(localStorage.getItem(k)!);
-    s.accMs = 120_000;
-    s.runningSince = null;
-    localStorage.setItem(k, JSON.stringify(s));
-  }, KEY);
-  await reload();
-  await pill().waitFor();
+  await setTime(120_000);
   expect(await pill().locator('[data-slot="timer-clock"]').textContent()).toBe("2:00");
   await pill().getByRole("button", { name: copy.timer.stopAndSave }).click();
   await page.getByText(copy.timer.savedTaskToast).waitFor();
